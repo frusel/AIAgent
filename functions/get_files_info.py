@@ -21,6 +21,7 @@ def get_files_info(working_directory, directory="."):
             is_dir = os.path.isdir(target_dir+"/"+item)
             output_list.append((f"- {item}: file_size={file_size} bytes, is_dir={is_dir}"))
         return "\n".join(output_list)
-    except:
-        return f"Error: Unknown Error"
+    
+    except Exception as e:
+        return f"Error: getting file info : {e}"
 
