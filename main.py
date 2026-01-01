@@ -5,6 +5,7 @@ import argparse
 from google.genai import types
 from prompts import system_prompt
 from call_function import available_functions
+from call_function import call_function
 
 load_dotenv()
 
@@ -23,7 +24,7 @@ if api_key == None:
 client = genai.Client(api_key = api_key)
 
 content = client.models.generate_content(
-    model = "gemini-3-flash", 
+    model = "gemini-2.5-flash", 
     contents = messages,
     config=types.GenerateContentConfig(tools=[available_functions], system_instruction=system_prompt)
 )
@@ -38,8 +39,21 @@ if prompt.verbose:
 
 
 if content.function_calls != None:
+    function_results = []
     for function_call in content.function_calls:
-        print(f"Calling function: {function_call.name}({function_call.args})")
+        function_call_response = call_function(function_call, prompt.verbose)
+        if not function_call_response.parts:
+            raise Exception(f"Error: empty parts list in function_call_response.parts")
+        if not function_call_response.parts[0].function_response:
+            raise Exception(f"Error: function_call_response.parts[0].function_response is None")
+        if not function_call_response.parts[0].function_response.response:
+            raise Exception(f"Error: function_call_response.parts[0].function_response.response is None")
+             
+        function_results.append(function_call_response.parts[0])
+        
+        if prompt.verbose:
+            print(f"-> {function_call_response.parts[0].function_response.response}")
+
 else:
     print("Response:")
     print(content.text)
